@@ -1,8 +1,7 @@
 from fastapi import FastAPI
 
 from app.core.config import settings
-from app.routers import health, users, auth
-
+from app.routers import health, users, auth, organizations, memberships
 
 app = FastAPI(
     title=settings.app_name,
@@ -14,6 +13,8 @@ app = FastAPI(
 app.include_router(health.router)
 app.include_router(users.router)
 app.include_router(auth.router)
+app.include_router(organizations.router)
+app.include_router(memberships.router)
 
 
 @app.get("/")
