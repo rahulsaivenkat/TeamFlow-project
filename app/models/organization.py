@@ -28,3 +28,7 @@ class Organization(Base):
     memberships: Mapped[list["Membership"]] = relationship(
         back_populates="organization"
     )
+
+    projects: Mapped[list["Project"]] = relationship(
+    back_populates="organization"
+    )
