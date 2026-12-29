@@ -55,3 +55,7 @@ class Project(Base):
         back_populates="projects"
     )
 
+    tasks: Mapped[list["Task"]] = relationship(
+    back_populates="project"
+    )
+
