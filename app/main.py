@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 
 from app.core.config import settings
-from app.routers import health, users, auth, organizations, memberships, projects, tasks
+from app.routers import health, users, auth, organizations, memberships, projects, tasks, dashboard
 
 app = FastAPI(
     title=settings.app_name,
@@ -17,6 +17,7 @@ app.include_router(organizations.router)
 app.include_router(memberships.router)
 app.include_router(projects.router)
 app.include_router(tasks.router)
+app.include_router(dashboard.router)
 
 
 @app.get("/")

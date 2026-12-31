@@ -49,6 +49,21 @@ from app.schemas.task import (
     SortOrder
 )
 
+from app.models.comment import Comment
+
+from app.schemas.comment import (
+    CommentCreate,
+    CommentResponse
+)
+
+from app.services.comment_service import (
+    create_comment,
+    get_comments,
+    get_comment,
+    update_comment,
+    delete_comment
+)
+
 
 router = APIRouter(
     prefix="/organizations/{organization_id}/projects/{project_id}/tasks",
@@ -339,5 +354,145 @@ def update_task_status(
             status_code=409,
             detail=str(exc)
         ) from exc
+
+
+def get_comment_or_404(
+    db: Session,
+    task_id: int,
+    comment_id: int
+) -> Comment:
+
+    comment = get_comment(db, task_id, comment_id)
+
+    if comment is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Comment not found"
+        )
+
+    return comment
+
+
+@router.post(
+    "/{task_id}/comments",
+    response_model=CommentResponse,
+    status_code=201
+)
+def create_task_comment(
+    organization_id: int,
+    project_id: int,
+    task_id: int,
+    comment_data: CommentCreate,
+    db: Session = Depends(get_db),
+    membership: Membership = Depends(get_current_membership)
+):
+
+    task = get_task_or_404(
+        db,
+        organization_id,
+        project_id,
+        task_id,
+        writable=True
+    )
+
+    return create_comment(
+        db,
+        task.id,
+        membership.user_id,
+        comment_data
+    )
+
+
+@router.get(
+    "/{task_id}/comments",
+    response_model=list[CommentResponse]
+)
+def list_task_comments(
+    organization_id: int,
+    project_id: int,
+    task_id: int,
+    db: Session = Depends(get_db),
+    membership: Membership = Depends(get_current_membership)
+):
+
+    task = get_task_or_404(
+        db,
+        organization_id,
+        project_id,
+        task_id
+    )
+
+    return get_comments(db, task.id)
+
+
+@router.patch(
+    "/{task_id}/comments/{comment_id}",
+    response_model=CommentResponse
+)
+def edit_task_comment(
+    organization_id: int,
+    project_id: int,
+    task_id: int,
+    comment_id: int,
+    comment_data: CommentCreate,
+    db: Session = Depends(get_db),
+    membership: Membership = Depends(get_current_membership)
+):
+
+    task = get_task_or_404(
+        db,
+        organization_id,
+        project_id,
+        task_id,
+        writable=True
+    )
+
+    comment = get_comment_or_404(
+        db, task.id, comment_id
+    )
+
+    if comment.author_id != membership.user_id:
+        raise HTTPException(
+            status_code=403,
+            detail="You can only edit your own comments"
+        )
+
+    return update_comment(db, comment, comment_data)
+
+
+@router.delete(
+    "/{task_id}/comments/{comment_id}",
+    status_code=204
+)
+def remove_task_comment(
+    organization_id: int,
+    project_id: int,
+    task_id: int,
+    comment_id: int,
+    db: Session = Depends(get_db),
+    membership: Membership = Depends(get_current_membership)
+):
+
+    task = get_task_or_404(
+        db,
+        organization_id,
+        project_id,
+        task_id,
+        writable=True
+    )
+
+    comment = get_comment_or_404(
+        db, task.id, comment_id
+    )
+
+    if comment.author_id != membership.user_id:
+        raise HTTPException(
+            status_code=403,
+            detail="You can only delete your own comments"
+        )
+
+    delete_comment(db, comment)
+
+    return Response(status_code=204)
 
 
